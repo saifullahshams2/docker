@@ -252,43 +252,20 @@ if [[ "$SETUP_N8N" =~ ^[Yy]$ ]]; then
         N8N_TIMEZONE="$INPUT_TZ"
     fi
 
-    # Update n8n compose.yaml
+    # Configure n8n environment
     if [ -n "$N8N_DOMAIN" ]; then
         WEBHOOK_VAL="https://${N8N_DOMAIN}/"
     else
         WEBHOOK_VAL="http://localhost:5678/"
     fi
 
-    print_info "Writing n8n configuration..."
+    print_info "Configuring n8n environment..."
     mkdir -p "$SCRIPT_DIR/n8n/data"
     sudo chown -R 1000:1000 "$SCRIPT_DIR/n8n/data"
 
-    cat <<EOF > "$SCRIPT_DIR/n8n/compose.yaml"
-services:
-  n8n:
-    image: docker.n8n.io/n8nio/n8n
-    container_name: n8n
-    user: "1000:1000"
-    ports:
-      - "127.0.0.1:5678:5678"
-    environment:
-      - WEBHOOK_URL=${WEBHOOK_VAL}
-      - GENERIC_TIMEZONE=${N8N_TIMEZONE}
-      - N8N_PROTOCOL=https
-    volumes:
-      - ./data:/home/node/.n8n
-    restart: always
-    networks:
-      - n8nnet
-      - caddynet
-
-networks:
-  n8nnet:
-    driver: bridge
-    name: n8nnet 
-  caddynet:
-    driver: bridge
-    external: true
+    cat <<EOF > "$SCRIPT_DIR/n8n/.env"
+WEBHOOK_URL=${WEBHOOK_VAL}
+GENERIC_TIMEZONE=${N8N_TIMEZONE}
 EOF
 
     if [[ "$SETUP_CADDY" =~ ^[Yy]$ ]] && [ -n "$N8N_DOMAIN" ]; then
@@ -315,45 +292,6 @@ if [[ "$SETUP_WGEASY" =~ ^[Yy]$ ]]; then
 "
         fi
     fi
-
-    print_info "Writing wg-easy configuration..."
-    mkdir -p "$SCRIPT_DIR/wgeasy"
-    cat <<EOF > "$SCRIPT_DIR/wgeasy/compose.yaml"
-services:
-  wg-easy:
-    environment:
-      - PORT=51821
-      - HOST=0.0.0.0
-      - INSECURE=false
-      - DISABLE_IPV6=true
-    image: ghcr.io/wg-easy/wg-easy:15.4.0
-    container_name: wg-easy
-    networks:
-      - wg
-      - caddynet
-    volumes:
-      - ./etc:/etc/wireguard
-      - /lib/modules:/lib/modules:ro
-    ports:
-      - "51820:51820/udp"
-      - "127.0.0.1:51821:51821/tcp"
-    restart: unless-stopped
-    cap_add:
-      - NET_ADMIN
-      - SYS_MODULE
-    sysctls:
-      - net.ipv4.ip_forward=1
-      - net.ipv4.conf.all.src_valid_mark=1
-      - net.ipv6.conf.all.disable_ipv6=1
-
-networks:
-  wg:
-    driver: bridge
-    name: wg
-  caddynet:
-    driver: bridge
-    external: true
-EOF
 fi
 
 # Write Caddyfile if Caddy is enabled
@@ -373,25 +311,25 @@ print_header "Step 4: Launching Selected Containers"
 
 if [[ "$SETUP_CADDY" =~ ^[Yy]$ ]]; then
     print_info "Starting Caddy..."
-    (cd "$SCRIPT_DIR/caddy" && sudo docker compose up -d)
+    sudo docker compose -f "$SCRIPT_DIR/caddy/compose.yaml" up -d
     print_success "Caddy is running."
 fi
 
 if [[ "$SETUP_PORTAINER" =~ ^[Yy]$ ]]; then
     print_info "Starting Portainer..."
-    (cd "$SCRIPT_DIR/portainer" && sudo docker compose up -d)
+    sudo docker compose -f "$SCRIPT_DIR/portainer/compose.yaml" up -d
     print_success "Portainer is running."
 fi
 
 if [[ "$SETUP_N8N" =~ ^[Yy]$ ]]; then
     print_info "Starting n8n..."
-    (cd "$SCRIPT_DIR/n8n" && sudo docker compose up -d)
+    sudo docker compose -f "$SCRIPT_DIR/n8n/compose.yaml" up -d
     print_success "n8n is running."
 fi
 
 if [[ "$SETUP_WGEASY" =~ ^[Yy]$ ]]; then
     print_info "Starting WG-Easy..."
-    (cd "$SCRIPT_DIR/wgeasy" && sudo docker compose up -d)
+    sudo docker compose -f "$SCRIPT_DIR/wgeasy/compose.yaml" up -d
     print_success "WG-Easy is running."
 fi
 

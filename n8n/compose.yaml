@@ -6,8 +6,8 @@ services:
     ports:
       - "127.0.0.1:5678:5678"
     environment:
-      - WEBHOOK_URL=http://localhost:5678/
-      - GENERIC_TIMEZONE=Asia/Riyadh
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Asia/Riyadh}
       - N8N_PROTOCOL=https
     volumes:
       - ./data:/home/node/.n8n

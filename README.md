@@ -29,9 +29,9 @@ Run the following command in your terminal:
 > **Note for Root-only VPS users:**
 > If your VPS provider only gave you `root` access, create and switch to a sudo-enabled user first:
 > ```bash
-> adduser deploy
-> usermod -aG sudo deploy
-> su - deploy
+> adduser <username>
+> usermod -aG sudo <username>
+> su - <username>
 > ```
 
 ---
