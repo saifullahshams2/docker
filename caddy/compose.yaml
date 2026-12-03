@@ -19,3 +19,4 @@ networks:
   caddynet:
     name: caddynet
     driver: bridge
+    external: true
